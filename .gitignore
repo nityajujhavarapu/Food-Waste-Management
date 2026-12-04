@@ -1,0 +1,9 @@
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+backend/food_waste.db
+backend/*.db
+backend/uploads/*
