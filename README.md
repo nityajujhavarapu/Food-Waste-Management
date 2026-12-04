@@ -1,109 +1,201 @@
-# Intelligent Food Waste Management and Redistribution Platform
+# FoodLoop - Intelligent Food Waste Management and Redistribution Platform
 
-FoodLoop connects food donors (restaurants, supermarkets, hostels and event organizers) with recipient organizations such as NGOs and food charities. Donors can manage food-safe listings and review requests; recipients can discover, filter and reserve available quantities. It includes weighted matching, expiry monitoring, notifications and pickup/delivery tracking.
+FoodLoop is a full-stack platform that connects food donors with recipient organizations through role-based donation management, weighted NGO matching, expiry monitoring, notifications and pickup/delivery tracking.
 
-## Project structure
+## Problem Statement
 
-- `frontend/` — React, Vite, Tailwind CSS, Recharts and Lucide React
-- `backend/` — FastAPI, SQLAlchemy, JWT authentication and Alembic
-- `backend/app/models.py` — users, donor/NGO profiles, donations, requests, pickup/delivery, notifications and donation history
+Food surplus is often difficult to distribute before it becomes unsafe or unusable. FoodLoop provides a searchable, trackable workflow from listing surplus food to confirmed delivery.
 
-## Requirements
+## Objectives
 
-- Node.js 20+ and npm
-- Python 3.11+
-- PostgreSQL 14+ for the PostgreSQL-backed setup (SQLite remains available for zero-setup development and tests)
+- Reduce avoidable food waste.
+- Help donors publish and manage surplus food listings.
+- Help NGOs discover suitable nearby donations.
+- Support accepted-request, pickup and delivery workflows.
+- Provide role-specific analytics and platform-wide administration.
 
-## Run locally
+## Key Features
 
-1. **Start the API**
+- JWT authentication with donor, recipient and administrator roles.
+- Donation creation, editing, cancellation and status management.
+- Quantity reservations and overbooking protection.
+- Weighted matching for expiry urgency, distance, quantity, category and pickup window.
+- Expiry monitoring and expired-donation exclusion.
+- Notifications for requests, pickups and delivery updates.
+- Pickup and delivery tracking.
+- Live dashboard quantities and role-specific statistics.
+- Administrator user directory, analytics, CSV export and demo controls.
 
-   ```powershell
-   cd backend
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   Copy-Item .env.example .env
-   alembic upgrade head
-   uvicorn app.main:app --reload
-   ```
+## User Roles
 
-   The API is at `http://localhost:8000`; interactive API documentation is at `http://localhost:8000/docs`. For a zero-setup SQLite run, leave the example `DATABASE_URL` unchanged. The backend creates missing tables on startup for quick local development; Alembic manages schema revisions.
+- **Food donor:** lists and manages food, reviews requests and tracks fulfillment.
+- **Recipient organization:** discovers food, submits requests and follows deliveries.
+- **Administrator:** views platform analytics, manages user activation and exports donation data.
 
-2. **Start the frontend** in another terminal:
+## Technology Stack
 
-   ```powershell
-   cd frontend
-   Copy-Item .env.example .env
-   npm install
-   npm run dev
-   ```
+- React 18 and Vite
+- Tailwind CSS
+- Recharts
+- Lucide React
+- Python 3.11 and FastAPI
+- SQLAlchemy and Alembic
+- SQLite for the current local development configuration
+- JWT bearer authentication
 
-   Open `http://localhost:5173`. The Vite app calls `http://localhost:8000/api` by default.
+PostgreSQL 16 configuration is supported through environment settings and Docker Compose; PostgreSQL is not required for the default SQLite setup.
 
-## PostgreSQL configuration
+## Project Architecture
 
-Start a local PostgreSQL 16 database with Docker Compose:
+The frontend communicates with the FastAPI backend through REST endpoints. SQLAlchemy maps authenticated users and organization profiles to donations, requests, pickup records, notifications and donation history. Role authorization is enforced in backend route dependencies.
+
+## Project Directory Structure
+
+```text
+backend/
+  app/
+    routes/
+    services/
+    models.py
+    schemas.py
+    seed_demo.py
+  migrations/
+  requirements.txt
+frontend/
+  src/
+    components/
+    context/
+    hooks/
+    layouts/
+    pages/
+    services/
+docker-compose.yml
+README.md
+```
+
+## Intelligent Matching Algorithm
+
+The backend matching service calculates NGO suitability using configurable weighted factors:
+
+- Expiry urgency: 30%
+- Distance: 25%
+- Quantity compatibility: 20%
+- Food category/dietary compatibility: 15%
+- Pickup availability: 10%
+
+Expired donations and donations without available quantity are excluded.
+
+## Expiry Monitoring
+
+The backend expiry worker updates expired records and dashboard values. The matching endpoints also trigger expiry evaluation before returning recommendations.
+
+## Notification System
+
+Notifications are stored in SQLAlchemy and retrieved through the notification API. Request, pickup, delivery, donation and expiry events create role-specific updates in the notification center.
+
+## Pickup and Delivery Tracking
+
+Accepted requests can be scheduled, collected and delivered through existing request and tracking endpoints. Quantity collection and confirmation values are stored in pickup/delivery records.
+
+## Administrator Dashboard
+
+The administrator dashboard uses database-backed category, donor, NGO, monthly, delivered and expired analytics. It also supports user activation/deactivation, CSV export, and authenticated demo restore/reset operations.
+
+## Database Information
+
+The default local database is SQLite at `backend/food_waste.db`. The file is local runtime data and is excluded from Git. PostgreSQL can be enabled through `DATABASE_URL` and the supplied Docker Compose service.
+
+## Installation
+
+Requirements:
+
+- Node.js 20 or newer
+- Python 3.11 or newer
+
+### 1. Backend
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Backend URL: http://127.0.0.1:8000  
+Interactive API documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
+### 2. Frontend
+
+Open a second terminal:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev -- --host 127.0.0.1
+```
+
+Frontend URL: http://127.0.0.1:5173/
+
+## Environment Configuration
+
+Copy the supplied example environment files:
+
+- `backend/.env.example` for SQLite
+- `backend/.env.postgres.example` for PostgreSQL
+- `frontend/.env.example` for the frontend API URL
+
+Do not commit `.env` files or generated database files. Generate a unique secret key for any deployed environment.
+
+To use PostgreSQL locally:
 
 ```powershell
 docker compose up -d postgres
-Copy-Item backend\.env.postgres.example backend\.env
+Copy-Item backend/.env.postgres.example backend/.env
+cd backend
+python -m alembic upgrade head
 ```
 
-Or create a PostgreSQL database manually and set `DATABASE_URL` in `backend/.env`:
+## Demo Account Information
 
-```dotenv
-DATABASE_URL=postgresql+psycopg://foodloop:your-password@localhost:5432/foodloop
-SECRET_KEY=replace-with-a-long-random-secret
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-CORS_ORIGINS=http://localhost:5173
-```
+The seeding system creates three donor accounts, three recipient accounts and one administrator account. Account emails are listed in the seed script and in the administrator interface. Demo credentials are for local demonstration only and must not be reused for private or production systems.
 
-Then run `alembic upgrade head` from `backend/` and start the API. Use a unique, randomly generated secret key and a restricted database account outside local development. Set `CORS_ORIGINS` to the exact frontend origin(s), comma-separated. Donation records, requests, reservations, notifications and history are persisted by SQLAlchemy in the configured PostgreSQL database; image files are stored under `backend/uploads/` and their paths are persisted in the database.
+## Demo Data Seeding
 
-## Administrator account
-
-Public registration only allows donor and recipient roles. To provision a platform administrator, set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters) and optionally `ADMIN_NAME` in the backend environment, then run:
+From `backend/`:
 
 ```powershell
-python -m app.create_admin
+python -m app.seed_demo
 ```
 
-The command refuses to overwrite an existing account.
+The seeder is idempotent and recreates 12 donations and 8 connected requests. Running it again does not duplicate its demo records.
 
-## Donation workflow API
+The administrator page provides authenticated demo restore/reset controls. Reset removes only demo-marked records and preserves genuine data.
 
-- `POST /api/auth/register` — create a donor or recipient account and profile; returns a bearer token
-- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `PATCH /api/auth/me`
-- `GET /api/dashboard/stats` — authenticated, role-scoped dashboard totals
-- `GET /api/donations` — role-scoped listings; supports search, category, minimum/maximum available quantity, expiry cutoff, location and newest/expiry sorting
-- `GET /api/donations/categories`, `GET /api/donations/{id}` — available categories and full donation detail
-- `POST /api/donations/images` — validate and upload a JPEG, PNG or WebP image (5 MB maximum)
-- `POST /api/donations`, `PATCH /api/donations/{id}`, `DELETE /api/donations/{id}` — create, edit and cancel donor listings
-- `GET /api/requests`, `POST /api/requests` — view role-scoped requests and reserve food with requested quantity, meals, pickup preferences and notes
-- `PATCH /api/requests/{id}/decision` — donor accepts or rejects a pending request
-- `PATCH /api/requests/{id}/schedule`, `PATCH /api/requests/{id}/progress` — record pickup scheduling, pickup and delivery
-- `PATCH /api/requests/{id}/tracking` — record pickup initiation, collection confirmation, delivery initiation and recipient confirmation
-- `GET /api/matching/donation/{id}`, `GET /api/matching/recommendations` — ranked donor/NGO and recipient/donation matches
-- `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `POST /api/notifications/read-all`
-- `GET /api/health`
+## API Documentation
 
-Passwords use Argon2 hashing. JWTs are short-lived and the API checks account status and role permissions on protected operations. The browser keeps the bearer token in session storage and clears it on sign-out.
+Swagger documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-## Database and migrations
+Main API groups include authentication, dashboard, donations, requests, matching, notifications and administration.
 
-SQLAlchemy models define the relational schema with foreign keys and relationships. A conditional workflow migration preserves existing donation/request records and normalizes legacy statuses. New schema revisions can be generated with `alembic revision --autogenerate -m "describe change"` from `backend/`, then applied with `alembic upgrade head`.
+## Contributors
 
-Request submission reserves quantity with a database conditional update while holding the donation row lock. This prevents concurrent organizations from reserving more than the remaining quantity on PostgreSQL; rejected requests release their reservations. All listing/request changes are recorded in donation history and donor/recipient notifications.
+- Project development team
 
-## Matching, expiry and analytics
+Nitya J 
+Madhav J
+Yuvram L
+Jayasuriya S
+Rishwanth VS
 
-Matching uses configurable 30% expiry, 25% distance, 20% quantity, 15% category and 10% pickup weights. Missing coordinates receive a neutral distance score and expired donations are never recommended. The default values can be overridden with `EXPIRY_WEIGHT`, `DISTANCE_WEIGHT`, `QUANTITY_WEIGHT`, `CATEGORY_WEIGHT`, `PICKUP_WEIGHT` and `EXPIRY_CHECK_INTERVAL_MINUTES`.
+## Future Enhancements
 
-The dashboard derives counts and quantities from SQLAlchemy records. Available, reserved, requested, collected and delivered quantities are reported separately for each quantity unit; quantities using different units are never added together. A request reserves stock only once, is returned to available quantity if rejected or cancelled before pickup, and is not counted again as delivered after pickup. `delivered_quantity` comes from pickup/delivery records and falls back to the reserved request quantity only for legacy or progress-endpoint records that do not store an explicit confirmed delivered quantity.
-
-Waste-reduction figures count unique delivered donation requests, not donation listings. “People served” is an explicit planning estimate of four people per delivered request. It is not a measured household or meal count.
-
-## Current scope
-
-Donors can create, edit, cancel and track listings through available, requested, accepted, pickup-scheduled, picked-up, delivered, expired and cancelled states. Recipient organizations can search/filter discovery listings, submit quantity and meal requests, follow matching scores and pickup progress, and manage notification history.
+- Mobile application
+- Route optimization
+- SMS or email notification delivery
+- Advanced reporting and PDF exports
+- External mapping integration
+- Production deployment and managed database hosting
